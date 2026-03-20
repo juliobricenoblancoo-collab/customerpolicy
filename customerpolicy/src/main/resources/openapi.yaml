@@ -1,0 +1,291 @@
+openapi: 3.0.1
+info:
+  title: Customer Policy Service API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+
+  /customers:
+    post:
+      summary: Create customer
+      operationId: createCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Invalid customer request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingName:
+                  summary: Name is empty
+                  value:
+                    code: BAD_REQUEST
+                    message: Validation failed
+                    details:
+                      - field: name
+                        message: size must be between 1 and 2147483647
+                invalidEmail:
+                  summary: Invalid email format
+                  value:
+                    code: BAD_REQUEST
+                    message: Validation failed
+                    details:
+                      - field: email
+                        message: must be a well-formed email address
+
+  /customers/{id}:
+    get:
+      summary: Get customer by ID
+      operationId: getCustomerById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Customer found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Invalid customer id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Customer not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies:
+    post:
+      summary: Create policy
+      operationId: createPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyRequest'
+      responses:
+        '201':
+          description: Policy created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Invalid policy request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Customer not found for the policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{id}:
+    get:
+      summary: Get policy by ID
+      operationId: getPolicyById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Policy found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Invalid policy id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Policy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /customers/{customerId}/policies:
+    get:
+      summary: Get policies by customer
+      operationId: getPoliciesByCustomer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: List of policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Invalid customer id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+
+  schemas:
+
+    CustomerRequest:
+      type: object
+      required:
+        - name
+        - document
+        - email
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Customer full name
+        document:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Customer document number
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 100
+          description: Customer email address
+
+    CustomerResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        document:
+          type: string
+        email:
+          type: string
+
+    PolicyRequest:
+      type: object
+      required:
+        - customerId
+        - type
+        - coverage
+      properties:
+        customerId:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          $ref: '#/components/schemas/PolicyType'
+        coverage:
+          $ref: '#/components/schemas/CoverageType'
+
+    PolicyResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/PolicyType'
+        coverage:
+          $ref: '#/components/schemas/CoverageType'
+        premium:
+          type: number
+          format: double
+        status:
+          $ref: '#/components/schemas/PolicyStatus'
+
+    PolicyType:
+      type: string
+      enum:
+        - VEHICLE
+        - HEALTH
+        - LIFE
+
+    CoverageType:
+      type: string
+      enum:
+        - BASIC
+        - FULL
+
+    PolicyStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+          example: Validation failed
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+          example: email
+        message:
+          type: string
+          example: must be a well-formed email address

@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: customerpolicy
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb
+    username: sa
+    password:
+
+  sql:
+    init:
+      mode: always
