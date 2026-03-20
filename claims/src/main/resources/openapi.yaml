@@ -1,0 +1,172 @@
+openapi: 3.0.1
+info:
+  title: Claim Service API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+
+paths:
+  /claims:
+    post:
+      summary: Create claim
+      operationId: createClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimRequest'
+      responses:
+        '201':
+          description: Claim created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '400':
+          description: Invalid claim request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Policy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate claim or invalid business rule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /claims/{id}:
+    get:
+      summary: Get claim by ID
+      operationId: getClaimById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Claim found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '404':
+          description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{policyId}/claims:
+    get:
+      summary: Get claims by policy
+      operationId: getClaimsByPolicyId
+      parameters:
+        - name: policyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Claims list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaimResponse'
+
+components:
+  schemas:
+    ClaimRequest:
+      type: object
+      required:
+        - policyId
+        - type
+        - description
+        - incidentDate
+      properties:
+        policyId:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          $ref: '#/components/schemas/ClaimType'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        incidentDate:
+          type: string
+          format: date
+
+    ClaimResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        policyId:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/ClaimType'
+        description:
+          type: string
+        incidentDate:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        createdAt:
+          type: string
+          format: date-time
+
+    ClaimType:
+      type: string
+      enum:
+        - ACCIDENT
+        - THEFT
+        - DAMAGE
+
+    ClaimStatus:
+      type: string
+      enum:
+        - OPEN
+        - APPROVED
+        - REJECTED
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
